@@ -10,7 +10,7 @@ class DriftDishRepository implements DishRepository {
 
   final AppDatabase _db;
 
-  Dish _toEntity(DishRow row) => Dish(
+  Dish _toEntity(Dishe row) => Dish(
     id: row.id,
     name: row.name,
     normalizedName: row.normalizedName,

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:what_eating/core/utils/text_similarity.dart';
-import 'package:what_eating/data/local/app_database.dart';
+import 'package:what_eating/data/local/app_database.dart' as db;
 import 'package:what_eating/data/local/database_factory.dart';
 import 'package:what_eating/data/repositories/drift_dish_repository.dart';
 import 'package:what_eating/data/repositories/drift_meal_plan_repository.dart';
@@ -19,17 +19,17 @@ Dish _newDish(String name, {String recipe = '', List<String> tags = const []}) {
 }
 
 void main() {
-  late AppDatabase db;
+  late db.AppDatabase database;
   late DriftDishRepository dishes;
   late DriftMealPlanRepository plans;
 
   setUp(() {
-    db = openInMemoryDatabase();
-    dishes = DriftDishRepository(db);
-    plans = DriftMealPlanRepository(db);
+    database = openInMemoryDatabase();
+    dishes = DriftDishRepository(database);
+    plans = DriftMealPlanRepository(database);
   });
 
-  tearDown(() => db.close());
+  tearDown(() => database.close());
 
   group('DriftDishRepository', () {
     test('保存后可按 ID 与归一化名称读回', () async {

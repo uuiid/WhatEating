@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/dish.dart';
 import '../../domain/entities/meal.dart';
-import '../../domain/repositories/dish_repository.dart';
-import '../../domain/repositories/meal_plan_repository.dart';
 import '../controllers/providers.dart';
 import '../controllers/selected_date.dart';
 import 'dish_picker_page.dart';
@@ -29,8 +27,7 @@ class HomePage extends ConsumerWidget {
               _MealSlotTile(
                 type: type,
                 entry: plan.entryFor(type),
-                allDishes:
-                    ref.watch(allDishesProvider).valueOrNull ?? const <Dish>[],
+                allDishes: ref.watch(allDishesProvider).value ?? const <Dish>[],
               ),
           ],
         ),

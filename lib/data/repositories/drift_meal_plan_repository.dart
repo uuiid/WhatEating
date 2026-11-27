@@ -1,13 +1,14 @@
 import 'package:drift/drift.dart';
 
 import '../../domain/entities/meal.dart';
+
 import '../../domain/repositories/meal_plan_repository.dart';
-import '../local/app_database.dart';
+import '../local/app_database.dart' as db;
 
 int dayKey(DateTime date) =>
     DateTime(date.year, date.month, date.day).millisecondsSinceEpoch;
 
-MealEntry _toEntity(MealEntryRow row) => MealEntry(
+MealEntry _toEntity(db.MealEntry row) => MealEntry(
   id: row.id,
   date: DateTime.fromMillisecondsSinceEpoch(row.date),
   mealType: MealType.values.firstWhere((t) => t.order == row.mealType),
@@ -18,7 +19,7 @@ MealEntry _toEntity(MealEntryRow row) => MealEntry(
 class DriftMealPlanRepository implements MealPlanRepository {
   DriftMealPlanRepository(this._db);
 
-  final AppDatabase _db;
+  final db.AppDatabase _db;
 
   @override
   Future<DailyMealPlan> getPlan(DateTime date) async {
@@ -45,7 +46,7 @@ class DriftMealPlanRepository implements MealPlanRepository {
     await _db
         .into(_db.mealEntries)
         .insertOnConflictUpdate(
-          MealEntriesCompanion.insert(
+          db.MealEntriesCompanion.insert(
             id: entry.id,
             date: key,
             mealType: entry.mealType.order,
@@ -74,7 +75,7 @@ class DriftMealPlanRepository implements MealPlanRepository {
         await (_db.update(
           _db.mealEntries,
         )..where((t) => t.id.equals(entryId))).write(
-          MealEntriesCompanion(
+          db.MealEntriesCompanion(
             date: Value(key),
             mealType: Value(newType.order),
           ),

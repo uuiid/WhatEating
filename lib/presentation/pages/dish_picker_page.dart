@@ -56,7 +56,7 @@ class _DishPickerPageState extends ConsumerState<DishPickerPage> {
   Widget build(BuildContext context) {
     final query = _controller.text;
     final matches =
-        ref.watch(similarDishesProvider(query)).valueOrNull ?? const <Dish>[];
+        ref.watch(similarDishesProvider(query)).value ?? const <Dish>[];
 
     return Scaffold(
       appBar: AppBar(

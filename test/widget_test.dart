@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:what_eating/app/app.dart';
-import 'package:what_eating/data/local/app_database.dart';
 import 'package:what_eating/data/local/database_factory.dart';
 import 'package:what_eating/presentation/controllers/providers.dart';
 

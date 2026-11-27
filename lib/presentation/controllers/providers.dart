@@ -11,7 +11,7 @@ import '../../data/repositories/drift_meal_plan_repository.dart';
 import 'selected_date.dart';
 
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
-  final db = openAppDatabase();
+  final db = AppDatabase(openAppQuery());
   ref.onDispose(db.close);
   return db;
 });
