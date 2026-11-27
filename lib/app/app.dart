@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../presentation/pages/home_page.dart';
 
-/// 应用根组件：负责主题与路由配置。
 class WhatEatingApp extends StatelessWidget {
   const WhatEatingApp({super.key});
 

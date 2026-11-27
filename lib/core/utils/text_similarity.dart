@@ -77,8 +77,10 @@ List<ScoredDish> searchSimilarDishes(
 
   final scored = <ScoredDish>[];
   for (final dish in dishes) {
-    final score =
-        dishNameSimilarity(normalizedQuery, normalizeDishName(dish.name));
+    final score = dishNameSimilarity(
+      normalizedQuery,
+      normalizeDishName(dish.name),
+    );
     if (score >= minScore) {
       scored.add(ScoredDish(dish: dish, score: score));
     }
