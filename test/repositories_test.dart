@@ -206,4 +206,90 @@ void main() {
       expect(plan.entries.where((e) => e.mealType == MealType.lunch).length, 1);
     });
   });
+
+  group('DriftMealPlanRepository.getPlans', () {
+    test('返回区间内每一天，无安排的日子为空计划', () async {
+      await dishes.save(_newDish('番茄炒蛋'));
+      final monday = DateTime(2026, 11, 30);
+      expect(monday.weekday, DateTime.monday);
+
+      await plans.upsertEntry(
+        MealEntry(
+          id: 'e1',
+          date: monday,
+          mealType: MealType.breakfast,
+          dishId: '番茄炒蛋',
+        ),
+      );
+      await plans.upsertEntry(
+        MealEntry(
+          id: 'e2',
+          date: DateTime(2026, 12, 2),
+          mealType: MealType.dinner,
+          dishId: '番茄炒蛋',
+        ),
+      );
+
+      final week = await plans.getPlans(monday, DateTime(2026, 12, 6));
+
+      expect(week.length, 7);
+      expect(week.map((p) => '${p.date.month}/${p.date.day}').toList(), [
+        '11/30',
+        '12/1',
+        '12/2',
+        '12/3',
+        '12/4',
+        '12/5',
+        '12/6',
+      ]);
+      expect(week[0].entries.single.mealType, MealType.breakfast);
+      expect(week[1].entries, isEmpty);
+      expect(week[2].entries.single.mealType, MealType.dinner);
+      expect(week[3].entries, isEmpty);
+    });
+
+    test('区间外条目不会混入', () async {
+      await dishes.save(_newDish('番茄炒蛋'));
+      await plans.upsertEntry(
+        MealEntry(
+          id: 'before',
+          date: DateTime(2026, 11, 30),
+          mealType: MealType.lunch,
+          dishId: '番茄炒蛋',
+        ),
+      );
+      await plans.upsertEntry(
+        MealEntry(
+          id: 'after',
+          date: DateTime(2026, 12, 8),
+          mealType: MealType.lunch,
+          dishId: '番茄炒蛋',
+        ),
+      );
+
+      final week = await plans.getPlans(
+        DateTime(2026, 12, 1),
+        DateTime(2026, 12, 7),
+      );
+
+      expect(week.length, 7);
+      expect(week.every((p) => p.entries.isEmpty), isTrue);
+    });
+
+    test('跨月区间连续返回', () async {
+      final week = await plans.getPlans(
+        DateTime(2026, 11, 30),
+        DateTime(2026, 12, 6),
+      );
+      expect(week.map((p) => '${p.date.month}/${p.date.day}').toList(), [
+        '11/30',
+        '12/1',
+        '12/2',
+        '12/3',
+        '12/4',
+        '12/5',
+        '12/6',
+      ]);
+    });
+  });
 }

@@ -6,9 +6,33 @@ import '../../domain/entities/meal.dart';
 import '../controllers/providers.dart';
 import '../controllers/selected_date.dart';
 import 'dish_picker_page.dart';
+import 'week_view.dart';
 
-class HomePage extends ConsumerWidget {
+class HomePage extends StatelessWidget {
   const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('今天吃什么'),
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: '今日'),
+              Tab(text: '本周'),
+            ],
+          ),
+        ),
+        body: const TabBarView(children: [TodayView(), WeekView()]),
+      ),
+    );
+  }
+}
+
+class TodayView extends ConsumerWidget {
+  const TodayView({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -16,21 +40,18 @@ class HomePage extends ConsumerWidget {
     final types = MealType.values.toList()
       ..sort((a, b) => a.order.compareTo(b.order));
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('今天吃什么')),
-      body: planAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('加载失败：$error')),
-        data: (plan) => ListView(
-          children: [
-            for (final type in types)
-              _MealSlotTile(
-                type: type,
-                entry: plan.entryFor(type),
-                allDishes: ref.watch(allDishesProvider).value ?? const <Dish>[],
-              ),
-          ],
-        ),
+    return planAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) => Center(child: Text('加载失败：$error')),
+      data: (plan) => ListView(
+        children: [
+          for (final type in types)
+            _MealSlotTile(
+              type: type,
+              entry: plan.entryFor(type),
+              allDishes: ref.watch(allDishesProvider).value ?? const <Dish>[],
+            ),
+        ],
       ),
     );
   }

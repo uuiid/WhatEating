@@ -36,6 +36,35 @@ class DriftMealPlanRepository implements MealPlanRepository {
   }
 
   @override
+  Future<List<DailyMealPlan>> getPlans(DateTime start, DateTime end) async {
+    final startKey = dayKey(start);
+    final endKey = dayKey(end);
+    final rows =
+        await (_db.select(_db.mealEntries)..where(
+              (t) => t.date.isBiggerOrEqualValue(startKey) &
+                  t.date.isSmallerOrEqualValue(endKey),
+            ))
+            .get();
+
+    final byDay = <int, List<MealEntry>>{};
+    for (final row in rows) {
+      byDay.putIfAbsent(row.date, () => []).add(_toEntity(row));
+    }
+
+    final plans = <DailyMealPlan>[];
+    var cursor = DateTime.fromMillisecondsSinceEpoch(startKey);
+    final last = DateTime.fromMillisecondsSinceEpoch(endKey);
+    while (!cursor.isAfter(last)) {
+      final entries = List<MealEntry>.of(
+        byDay[dayKey(cursor)] ?? const <MealEntry>[],
+      )..sort((a, b) => a.mealType.order.compareTo(b.mealType.order));
+      plans.add(DailyMealPlan(date: cursor, entries: entries));
+      cursor = DateTime(cursor.year, cursor.month, cursor.day + 1);
+    }
+    return plans;
+  }
+
+  @override
   Future<void> upsertEntry(MealEntry entry) => _db.transaction(() async {
     final key = dayKey(entry.date);
     final slot =
