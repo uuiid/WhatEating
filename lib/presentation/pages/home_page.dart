@@ -67,11 +67,13 @@ class _MealSlotTile extends ConsumerWidget {
               ref.invalidate(todayPlanProvider);
             },
       onTap: () async {
+        debugPrint('TAP ${type.label} start');
         final planRepo = ref.read(mealPlanRepositoryProvider);
         final date = ref.read(selectedDateProvider);
         final picked = await Navigator.of(
           context,
         ).push<Dish>(MaterialPageRoute(builder: (_) => const DishPickerPage()));
+        debugPrint('TAP ${type.label} returned=$picked');
         if (picked == null) return;
         final me =
             entry ??
