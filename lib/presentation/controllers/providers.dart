@@ -8,6 +8,7 @@ import '../../data/local/app_database.dart';
 import '../../data/local/database_factory.dart';
 import '../../data/repositories/drift_dish_repository.dart';
 import '../../data/repositories/drift_meal_plan_repository.dart';
+import '../../data/repositories/share_repository.dart';
 import 'selected_date.dart';
 import 'week_start.dart';
 
@@ -58,3 +59,10 @@ final similarDishesProvider = FutureProvider.family<List<Dish>, String>((
   if (query.trim().isEmpty) return const <Dish>[];
   return ref.watch(dishRepositoryProvider).searchSimilar(query);
 });
+
+final shareRepositoryProvider = Provider<ShareRepository>(
+  (ref) => ShareRepository(
+    dishes: ref.watch(dishRepositoryProvider),
+    plans: ref.watch(mealPlanRepositoryProvider),
+  ),
+);

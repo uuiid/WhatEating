@@ -6,6 +6,10 @@ import '../../domain/entities/meal.dart';
 import '../controllers/providers.dart';
 import '../controllers/selected_date.dart';
 import 'dish_picker_page.dart';
+import 'share_receive_entry_page.dart';
+import 'share_receive_page.dart';
+import 'share_scan_page.dart';
+import 'share_send_page.dart';
 import 'week_view.dart';
 
 class HomePage extends StatelessWidget {
@@ -18,6 +22,38 @@ class HomePage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('今天吃什么'),
+          actions: [
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.ios_share),
+              onSelected: (value) {
+                final navigator = Navigator.of(context);
+                if (value == 'send') {
+                  navigator.push(
+                    MaterialPageRoute(
+                      builder: (_) => const ShareSendPage(),
+                    ),
+                  );
+                } else if (value == 'scan') {
+                  navigator.push(
+                    MaterialPageRoute(
+                      builder: (_) => const ShareScanPage(),
+                    ),
+                  );
+                } else if (value == 'receive') {
+                  navigator.push(
+                    MaterialPageRoute(
+                      builder: (_) => const ShareReceiveEntryPage(),
+                    ),
+                  );
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'send', child: Text('分享给他人')),
+                PopupMenuItem(value: 'scan', child: Text('扫码接收')),
+                PopupMenuItem(value: 'receive', child: Text('输入地址接收')),
+              ],
+            ),
+          ],
           bottom: const TabBar(
             tabs: [
               Tab(text: '今日'),
