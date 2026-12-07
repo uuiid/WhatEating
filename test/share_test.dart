@@ -220,7 +220,7 @@ void main() {
       expect(result.entries.single.mealType, MealType.dinner);
     });
 
-    test('同名菜复用本地实体且保留本地制作方法', () {
+    test('本地已有非空配方时保留本地且不写入', () {
       final result = ShareMerger.merge(
         incoming: _payload(
           dishes: [_dish('番茄炒蛋', recipe: '来源做法')],
@@ -230,9 +230,7 @@ void main() {
         localEntriesBySlot: const {},
       );
 
-      expect(result.dishes.length, 1);
-      expect(result.dishes.single.id, '番茄炒蛋');
-      expect(result.dishes.single.recipe, '本地做法');
+      expect(result.dishes, isEmpty);
     });
 
     test('本地制作方法为空时采用来源做法', () {
@@ -246,6 +244,39 @@ void main() {
       );
 
       expect(result.dishes.single.recipe, '来源做法');
+    });
+
+    test('配方与标签均无变化时不重复写入', () {
+      final result = ShareMerger.merge(
+        incoming: _payload(
+          dishes: [_dish('番茄炒蛋', recipe: '本地做法')],
+          entries: [_entry('e1', day, MealType.lunch, '番茄炒蛋')],
+        ),
+        localDishes: [_dish('番茄炒蛋', recipe: '本地做法')],
+        localEntriesBySlot: const {},
+      );
+
+      expect(result.dishes, isEmpty);
+    });
+
+    test('只写入来源新增的菜品', () {
+      final result = ShareMerger.merge(
+        incoming: _payload(
+          dishes: [_dish('番茄炒蛋', recipe: '本地做法'), _dish('青椒肉丝')],
+          entries: [
+            _entry('e1', day, MealType.lunch, '番茄炒蛋'),
+            _entry('e2', day, MealType.dinner, '青椒肉丝'),
+          ],
+        ),
+        localDishes: [
+          _dish('番茄炒蛋', recipe: '本地做法'),
+          _dish('红烧肉', recipe: '与本次无关'),
+        ],
+        localEntriesBySlot: const {},
+      );
+
+      expect(result.dishes.length, 1);
+      expect(result.dishes.single.id, '青椒肉丝');
     });
 
     test('来源 dishId 映射到本地同名实体 id', () {

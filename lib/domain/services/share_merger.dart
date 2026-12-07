@@ -13,26 +13,26 @@ class ShareMerger {
       for (final dish in localDishes) dish.normalizedName: dish,
     };
 
-    final mergedDishes = <String, Dish>{};
-    for (final dish in localDishes) {
-      mergedDishes[dish.id] = dish;
-    }
-
     final incomingIdToLocalId = <String, String>{};
+    final dishesToWrite = <String, Dish>{};
+
     for (final dish in incoming.dishes) {
       final local = localByName[dish.normalizedName];
       if (local == null) {
-        mergedDishes[dish.id] = dish;
+        dishesToWrite[dish.id] = dish;
         incomingIdToLocalId[dish.id] = dish.id;
       } else {
         incomingIdToLocalId[dish.id] = local.id;
         final keptRecipe = local.recipe.isNotEmpty ? local.recipe : dish.recipe;
-        mergedDishes[local.id] = local.copyWith(
+        final merged = local.copyWith(
           name: dish.name,
           recipe: keptRecipe,
           tags: dish.tags.isEmpty ? local.tags : dish.tags,
           createdAt: local.createdAt ?? dish.createdAt,
         );
+        if (merged.recipe != local.recipe || !_sameTags(merged.tags, local.tags)) {
+          dishesToWrite[local.id] = merged;
+        }
       }
     }
 
@@ -68,9 +68,17 @@ class ShareMerger {
     }
 
     return ShareMergeResult(
-      dishes: mergedDishes.values.toList(),
+      dishes: dishesToWrite.values.toList(),
       entries: mergedEntries,
       conflicts: conflicts,
     );
+  }
+
+  static bool _sameTags(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 }
