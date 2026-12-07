@@ -14,9 +14,30 @@ pluginManagement {
         maven(url = "https://maven.aliyun.com/repository/google")
         maven(url = "https://maven.aliyun.com/repository/public")
         maven(url = "https://maven.aliyun.com/repository/gradle-plugin")
+        maven(url = "https://maven.aliyun.com/repository/central")
         google()
         mavenCentral()
         gradlePluginPortal()
+    }
+}
+
+gradle.beforeProject {
+    val mirrorUrls =
+        listOf(
+            "https://maven.aliyun.com/repository/google",
+            "https://maven.aliyun.com/repository/public",
+            "https://maven.aliyun.com/repository/gradle-plugin",
+            "https://maven.aliyun.com/repository/central",
+        )
+    buildscript.repositories {
+        mirrorUrls.forEach { u -> maven { url = uri(u) } }
+        google()
+        mavenCentral()
+    }
+    repositories {
+        mirrorUrls.forEach { u -> maven { url = uri(u) } }
+        google()
+        mavenCentral()
     }
 }
 
