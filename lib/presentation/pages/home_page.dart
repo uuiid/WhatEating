@@ -85,6 +85,7 @@ class _MealSlotTile extends ConsumerWidget {
           ? null
           : () async {
               await ref.read(mealPlanRepositoryProvider).removeEntry(entry.id);
+              ref.read(mealPlanRevisionProvider.notifier).bump();
               ref.invalidate(todayPlanProvider);
             },
       onTap: () async {
@@ -105,6 +106,7 @@ class _MealSlotTile extends ConsumerWidget {
               dishId: picked.id,
             );
         await planRepo.upsertEntry(me.copyWith(dishId: picked.id));
+        ref.read(mealPlanRevisionProvider.notifier).bump();
         ref.invalidate(todayPlanProvider);
         ref.invalidate(allDishesProvider);
       },

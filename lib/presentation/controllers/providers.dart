@@ -25,6 +25,17 @@ final mealPlanRepositoryProvider = Provider<MealPlanRepository>(
   (ref) => DriftMealPlanRepository(ref.watch(appDatabaseProvider)),
 );
 
+final mealPlanRevisionProvider = NotifierProvider<MealPlanRevision, int>(
+  MealPlanRevision.new,
+);
+
+class MealPlanRevision extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state = state + 1;
+}
+
 final todayPlanProvider = FutureProvider<DailyMealPlan>((ref) {
   final date = ref.watch(selectedDateProvider);
   return ref.watch(mealPlanRepositoryProvider).getPlan(date);
@@ -32,6 +43,7 @@ final todayPlanProvider = FutureProvider<DailyMealPlan>((ref) {
 
 final weekPlansProvider = FutureProvider<List<DailyMealPlan>>((ref) {
   final days = ref.watch(weekDaysProvider);
+  ref.watch(mealPlanRevisionProvider);
   return ref.watch(mealPlanRepositoryProvider).getPlans(days.first, days.last);
 });
 
