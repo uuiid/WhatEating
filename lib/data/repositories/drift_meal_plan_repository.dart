@@ -41,7 +41,8 @@ class DriftMealPlanRepository implements MealPlanRepository {
     final endKey = dayKey(end);
     final rows =
         await (_db.select(_db.mealEntries)..where(
-              (t) => t.date.isBiggerOrEqualValue(startKey) &
+              (t) =>
+                  t.date.isBiggerOrEqualValue(startKey) &
                   t.date.isSmallerOrEqualValue(endKey),
             ))
             .get();

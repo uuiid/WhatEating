@@ -32,9 +32,7 @@ final todayPlanProvider = FutureProvider<DailyMealPlan>((ref) {
 
 final weekPlansProvider = FutureProvider<List<DailyMealPlan>>((ref) {
   final days = ref.watch(weekDaysProvider);
-  return ref
-      .watch(mealPlanRepositoryProvider)
-      .getPlans(days.first, days.last);
+  return ref.watch(mealPlanRepositoryProvider).getPlans(days.first, days.last);
 });
 
 final allDishesProvider = FutureProvider<List<Dish>>(
