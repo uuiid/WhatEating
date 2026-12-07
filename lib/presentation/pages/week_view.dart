@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -74,21 +75,34 @@ class WeekView extends ConsumerWidget {
 
               final header = _HeaderRow(types: _mainColumns);
 
-              return ListView(
-                padding: const EdgeInsets.all(8),
+              return Column(
                 children: [
-                  header,
-                  for (var i = 0; i < days.length; i++)
-                    _DayRow(
-                      outer: context,
-                      ref: ref,
-                      day: days[i],
-                      weekdayLabel: _weekdayLabels[i],
-                      plan: byDay[days[i]],
-                      dishFor: dishFor,
-                      isSelected: _sameDay(days[i], selected),
-                      isToday: _isToday(days[i]),
+                  _WeekSwipeArea(
+                    onShift: (weeks) =>
+                        ref.read(weekStartProvider.notifier).shift(weeks),
+                    child: Column(
+                      children: [
+                        header,
+                        for (var i = 0; i < days.length; i++)
+                          _DayRow(
+                            outer: context,
+                            ref: ref,
+                            day: days[i],
+                            weekdayLabel: _weekdayLabels[i],
+                            plan: byDay[days[i]],
+                            dishFor: dishFor,
+                            isSelected: _sameDay(days[i], selected),
+                            isToday: _isToday(days[i]),
+                          ),
+                      ],
                     ),
+                  ),
+                  Expanded(
+                    child: _BackSwipeArea(
+                      onBack: () =>
+                          DefaultTabController.of(context).animateTo(0),
+                    ),
+                  ),
                 ],
               );
             },
@@ -123,7 +137,7 @@ class _HeaderRow extends StatelessWidget {
           SizedBox(
             width: 72,
             child: Text(
-              '日期',
+              '日期/早餐',
               textAlign: TextAlign.center,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
@@ -290,6 +304,69 @@ class _DishCell extends StatelessWidget {
         softWrap: true,
         style: theme.textTheme.bodySmall,
       ),
+    );
+  }
+}
+
+
+class _WeekSwipeArea extends StatefulWidget {
+  const _WeekSwipeArea({required this.onShift, required this.child});
+
+  final void Function(int weeks) onShift;
+  final Widget child;
+
+  @override
+  State<_WeekSwipeArea> createState() => _WeekSwipeAreaState();
+}
+
+class _WeekSwipeAreaState extends State<_WeekSwipeArea> {
+  Offset? _start;
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (event) => _start = event.position,
+      onPointerUp: (event) {
+        final start = _start;
+        _start = null;
+        if (start == null) return;
+        final delta = event.position - start;
+        if (delta.dx.abs() < 60 || delta.dx.abs() < delta.dy.abs()) return;
+        widget.onShift(delta.dx < 0 ? 1 : -1);
+      },
+      onPointerCancel: (_) => _start = null,
+      child: widget.child,
+    );
+  }
+}
+
+class _BackSwipeArea extends StatefulWidget {
+  const _BackSwipeArea({required this.onBack});
+
+  final VoidCallback onBack;
+
+  @override
+  State<_BackSwipeArea> createState() => _BackSwipeAreaState();
+}
+
+class _BackSwipeAreaState extends State<_BackSwipeArea> {
+  Offset? _start;
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (event) => _start = event.position,
+      onPointerUp: (event) {
+        final start = _start;
+        _start = null;
+        if (start == null) return;
+        final delta = event.position - start;
+        if (delta.dx < 60 || delta.dx.abs() < delta.dy.abs()) return;
+        widget.onBack();
+      },
+      onPointerCancel: (_) => _start = null,
     );
   }
 }

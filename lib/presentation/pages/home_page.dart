@@ -55,7 +55,10 @@ class HomePage extends StatelessWidget {
             ),
           ],
         ),
-        body: const TabBarView(children: [TodayView(), WeekView()]),
+        body: TabBarView(
+          physics: const NeverScrollableScrollPhysics(),
+          children: const [TodayView(), WeekView()],
+        ),
         bottomNavigationBar: const TabBar(
           tabs: [
             Tab(text: '今日', icon: Icon(Icons.today)),
