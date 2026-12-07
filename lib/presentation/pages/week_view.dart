@@ -261,8 +261,7 @@ class _DishCell extends StatelessWidget {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        overflow: TextOverflow.ellipsis,
-        maxLines: 2,
+        softWrap: true,
         style: theme.textTheme.bodySmall,
       ),
     );
