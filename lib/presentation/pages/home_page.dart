@@ -54,14 +54,14 @@ class HomePage extends StatelessWidget {
               ],
             ),
           ],
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: '今日'),
-              Tab(text: '本周'),
-            ],
-          ),
         ),
         body: const TabBarView(children: [TodayView(), WeekView()]),
+        bottomNavigationBar: const TabBar(
+          tabs: [
+            Tab(text: '今日', icon: Icon(Icons.today)),
+            Tab(text: '本周', icon: Icon(Icons.calendar_view_week)),
+          ],
+        ),
       ),
     );
   }
