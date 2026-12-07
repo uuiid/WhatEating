@@ -9,6 +9,9 @@ import '../controllers/week_start.dart';
 
 const _weekdayLabels = ['一', '二', '三', '四', '五', '六', '日'];
 
+const _mainColumns = [MealType.lunch, MealType.dinner, MealType.afternoonTea];
+const _foldedColumns = [MealType.breakfast, MealType.morningTea];
+
 class WeekView extends ConsumerWidget {
   const WeekView({super.key});
 
@@ -62,37 +65,51 @@ class WeekView extends ConsumerWidget {
                     in ref.watch(allDishesProvider).value ?? const <Dish>[])
                   dish.id: dish.name,
               };
-              return ListView.builder(
+
+              String? dishFor(DailyMealPlan? plan, MealType type) {
+                final entry = plan?.entryFor(type);
+                if (entry == null) return null;
+                return dishNames[entry.dishId] ?? entry.dishId;
+              }
+
+              final rows = <TableRow>[
+                TableRow(
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                  ),
+                  children: [
+                    const _HeaderCell('日期'),
+                    for (final type in _mainColumns) _HeaderCell(type.label),
+                  ],
+                ),
+                for (var i = 0; i < days.length; i++)
+                  _dayRow(
+                    context: context,
+                    ref: ref,
+                    day: days[i],
+                    weekdayLabel: _weekdayLabels[i],
+                    plan: byDay[days[i]],
+                    dishFor: dishFor,
+                    isSelected: _sameDay(days[i], selected),
+                    isToday: _isToday(days[i]),
+                  ),
+              ];
+
+              return SingleChildScrollView(
                 padding: const EdgeInsets.all(8),
-                itemCount: days.length,
-                itemBuilder: (context, index) {
-                  final day = days[index];
-                  final plan = byDay[day];
-                  final isSelected =
-                      day.year == selected.year &&
-                      day.month == selected.month &&
-                      day.day == selected.day;
-                  return _DayRow(
-                    date: day,
-                    weekdayLabel: _weekdayLabels[index],
-                    meals: [
-                      for (final entry in plan?.entries ?? const <MealEntry>[])
-                        MapEntry(
-                          entry.mealType,
-                          dishNames[entry.dishId] ?? entry.dishId,
-                        ),
-                    ],
-                    isSelected: isSelected,
-                    isToday: _isToday(day),
-                    onTap: () {
-                      ref.read(selectedDateProvider.notifier).set(day);
-                      final controller = DefaultTabController.maybeOf(context);
-                      if (controller != null && controller.index != 0) {
-                        controller.animateTo(0);
-                      }
-                    },
-                  );
-                },
+                child: Table(
+                  border: TableBorder.all(
+                    color: theme.colorScheme.outlineVariant,
+                  ),
+                  columnWidths: const {
+                    0: FixedColumnWidth(72),
+                    1: FlexColumnWidth(),
+                    2: FlexColumnWidth(),
+                    3: FlexColumnWidth(),
+                  },
+                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                  children: rows,
+                ),
               );
             },
           ),
@@ -101,123 +118,152 @@ class WeekView extends ConsumerWidget {
     );
   }
 
-  static bool _isToday(DateTime day) {
-    final now = DateTime.now();
-    return day.year == now.year && day.month == now.month && day.day == now.day;
+  static TableRow _dayRow({
+    required BuildContext context,
+    required WidgetRef ref,
+    required DateTime day,
+    required String weekdayLabel,
+    required DailyMealPlan? plan,
+    required String? Function(DailyMealPlan?, MealType) dishFor,
+    required bool isSelected,
+    required bool isToday,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    final folded = <String>[
+      for (final type in _foldedColumns)
+        if (dishFor(plan, type) case final dish?) '${type.label} $dish',
+    ];
+
+    return TableRow(
+      decoration: BoxDecoration(
+        color: isSelected ? scheme.primaryContainer : null,
+      ),
+      children: [
+        InkWell(
+          onTap: () {
+            ref.read(selectedDateProvider.notifier).set(day);
+            final controller = DefaultTabController.maybeOf(context);
+            if (controller != null && controller.index != 0) {
+              controller.animateTo(0);
+            }
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '周$weekdayLabel',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  '${day.month}/${day.day}',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: isSelected ? scheme.onPrimaryContainer : null,
+                  ),
+                ),
+                if (folded.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      folded.join('\n'),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.outline,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        for (final type in _mainColumns)
+          _DishCell(
+            dish: dishFor(plan, type),
+            isSelected: isSelected,
+            isToday: isToday,
+          ),
+      ],
+    );
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  static bool _isToday(DateTime day) => _sameDay(day, DateTime.now());
+}
+
+class _HeaderCell extends StatelessWidget {
+  const _HeaderCell(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: theme.textTheme.labelMedium?.copyWith(
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
   }
 }
 
-class _DayRow extends StatelessWidget {
-  const _DayRow({
-    required this.date,
-    required this.weekdayLabel,
-    required this.meals,
+class _DishCell extends StatelessWidget {
+  const _DishCell({
+    required this.dish,
     required this.isSelected,
     required this.isToday,
-    required this.onTap,
   });
 
-  final DateTime date;
-  final String weekdayLabel;
-  final List<MapEntry<MealType, String>> meals;
+  final String? dish;
   final bool isSelected;
   final bool isToday;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final text = dish;
 
-    final Color background;
-    if (isSelected) {
-      background = scheme.primaryContainer;
-    } else if (meals.isNotEmpty) {
-      background = scheme.surfaceContainerHighest;
-    } else {
-      background = scheme.surface;
+    if (text == null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Text(
+          '—',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.labelSmall?.copyWith(color: scheme.outline),
+        ),
+      );
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Ink(
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isToday ? scheme.primary : scheme.outlineVariant,
-              width: isToday ? 2 : 1,
-            ),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 56,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '周$weekdayLabel',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${date.month}/${date.day}',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: isSelected ? scheme.onPrimaryContainer : null,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: meals.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Text(
-                          '未安排',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.outline,
-                          ),
-                        ),
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final meal in meals)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    meal.key.label,
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                  Text(
-                                    meal.value,
-                                    style: theme.textTheme.bodyMedium,
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-              ),
-            ],
-          ),
-        ),
+    return Container(
+      margin: const EdgeInsets.all(2),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      decoration: BoxDecoration(
+        color: isSelected
+            ? scheme.primary.withValues(alpha: 0.15)
+            : isToday
+            ? scheme.secondaryContainer.withValues(alpha: 0.5)
+            : scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        overflow: TextOverflow.ellipsis,
+        maxLines: 2,
+        style: theme.textTheme.bodySmall,
       ),
     );
   }
