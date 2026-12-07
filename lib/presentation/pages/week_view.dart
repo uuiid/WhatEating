@@ -170,7 +170,7 @@ class _DayRow extends StatelessWidget {
 
     final folded = <String>[
       for (final type in _foldedColumns)
-        if (dishFor(plan, type) case final dish?) '${type.label} $dish',
+        if (dishFor(plan, type) case final dish?) dish,
     ];
 
     return Container(
