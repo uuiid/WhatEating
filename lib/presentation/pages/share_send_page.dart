@@ -10,6 +10,8 @@ import '../controllers/providers.dart';
 import '../controllers/selected_date.dart';
 import '../controllers/week_start.dart';
 
+enum _SharePreset { thisWeek, thisMonth, lastWeek, nextWeek, custom }
+
 class ShareSendPage extends ConsumerStatefulWidget {
   const ShareSendPage({super.key});
 
@@ -18,7 +20,8 @@ class ShareSendPage extends ConsumerStatefulWidget {
 }
 
 class _ShareSendPageState extends ConsumerState<ShareSendPage> {
-  ShareRange _range = ShareRange.week;
+  _SharePreset _preset = _SharePreset.thisWeek;
+  DateTimeRange? _customRange;
   ShareServer? _server;
   ShareEndpoint? _endpoint;
   SharePayload? _payload;
@@ -31,12 +34,52 @@ class _ShareSendPageState extends ConsumerState<ShareSendPage> {
     super.dispose();
   }
 
+  DateTime get _weekStart => ref.read(weekStartProvider);
+
   ShareRangeDates _rangeDates() {
     final selected = ref.read(selectedDateProvider);
-    if (_range == ShareRange.month) {
-      return ShareRangeDates.month(selected);
+    switch (_preset) {
+      case _SharePreset.thisMonth:
+        return ShareRangeDates.month(selected);
+      case _SharePreset.lastWeek:
+        return ShareRangeDates.week(_shift(_weekStart, -7));
+      case _SharePreset.nextWeek:
+        return ShareRangeDates.week(_shift(_weekStart, 7));
+      case _SharePreset.custom:
+        final range = _customRange;
+        if (range == null) {
+          return ShareRangeDates.week(_weekStart);
+        }
+        return ShareRangeDates.custom(range.start, range.end);
+      case _SharePreset.thisWeek:
+        return ShareRangeDates.week(_weekStart);
     }
-    return ShareRangeDates.week(ref.read(weekStartProvider));
+  }
+
+  static DateTime _shift(DateTime day, int days) =>
+      DateTime(day.year, day.month, day.day + days);
+
+  Future<void> _pickRange() async {
+    final now = DateTime.now();
+    final dates = _rangeDates();
+    final initial =
+        _customRange ??
+        DateTimeRange(start: dates.start, end: dates.end);
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(now.year - 3),
+      lastDate: DateTime(now.year + 3),
+      initialDateRange: initial,
+      helpText: '选择分享的日期范围',
+      saveText: '确定',
+    );
+    if (picked == null) return;
+    setState(() {
+      _customRange = picked;
+      _preset = _SharePreset.custom;
+      _endpoint = null;
+      _payload = null;
+    });
   }
 
   Future<void> _start() async {
@@ -71,6 +114,17 @@ class _ShareSendPageState extends ConsumerState<ShareSendPage> {
     }
   }
 
+  String _rangeLabel() {
+    final dates = _rangeDates();
+    final start = dates.start;
+    final end = dates.end;
+    if (_preset == _SharePreset.custom) {
+      return '${start.year}/${start.month}/${start.day}'
+          ' - ${end.year}/${end.month}/${end.day}';
+    }
+    return '${start.month}月${start.day}日 - ${end.month}月${end.day}日';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -82,19 +136,39 @@ class _ShareSendPageState extends ConsumerState<ShareSendPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          SegmentedButton<ShareRange>(
+          SegmentedButton<_SharePreset>(
             segments: const [
-              ButtonSegment(value: ShareRange.week, label: Text('本周')),
-              ButtonSegment(value: ShareRange.month, label: Text('本月')),
+              ButtonSegment(value: _SharePreset.thisWeek, label: Text('本周')),
+              ButtonSegment(value: _SharePreset.thisMonth, label: Text('本月')),
+              ButtonSegment(value: _SharePreset.lastWeek, label: Text('上周')),
+              ButtonSegment(value: _SharePreset.nextWeek, label: Text('下周')),
             ],
-            selected: {_range},
+            selected: {_preset},
+            showSelectedIcon: false,
             onSelectionChanged: (value) {
               setState(() {
-                _range = value.first;
+                _preset = value.first;
                 _endpoint = null;
                 _payload = null;
               });
             },
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _pickRange,
+            icon: const Icon(Icons.date_range),
+            label: Text(
+              _preset == _SharePreset.custom
+                  ? '自定义：${_rangeLabel()}'
+                  : '选择日期范围…',
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '将分享：${_rangeLabel()}',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.outline,
+            ),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(

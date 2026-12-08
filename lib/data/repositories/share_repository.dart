@@ -30,6 +30,16 @@ class ShareRangeDates {
       end: DateTime(monday.year, monday.month, monday.day + 6),
     );
   }
+
+  static ShareRangeDates custom(DateTime start, DateTime end) {
+    final first = DateTime(start.year, start.month, start.day);
+    final last = DateTime(end.year, end.month, end.day);
+    return ShareRangeDates(
+      range: ShareRange.custom,
+      start: first.isAfter(last) ? last : first,
+      end: first.isAfter(last) ? first : last,
+    );
+  }
 }
 
 class ShareRepository {

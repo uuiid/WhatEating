@@ -3,7 +3,8 @@ import '../entities/meal.dart';
 
 enum ShareRange {
   week('week'),
-  month('month');
+  month('month'),
+  custom('custom');
 
   const ShareRange(this.code);
 
