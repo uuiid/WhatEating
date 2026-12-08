@@ -149,9 +149,14 @@ class _WeekViewState extends ConsumerState<WeekView> {
                     ),
                   ),
                   Expanded(
-                    child: _BackSwipeArea(
-                      onBack: () => TabSwitchScope.maybeOf(context)
-                          ?.switchToToday(),
+                    child: _TabSwipeArea(
+                      onSwipe: (delta) {
+                        final scope = TabSwitchScope.maybeOf(context);
+                        if (scope == null) return;
+                        final target = scope.currentIndex + delta;
+                        if (target < 0 || target > 3) return;
+                        scope.switchTo(target);
+                      },
                     ),
                   ),
                 ],
@@ -392,16 +397,16 @@ class _WeekSwipeAreaState extends State<_WeekSwipeArea> {
   }
 }
 
-class _BackSwipeArea extends StatefulWidget {
-  const _BackSwipeArea({required this.onBack});
+class _TabSwipeArea extends StatefulWidget {
+  const _TabSwipeArea({required this.onSwipe});
 
-  final VoidCallback onBack;
+  final void Function(int delta) onSwipe;
 
   @override
-  State<_BackSwipeArea> createState() => _BackSwipeAreaState();
+  State<_TabSwipeArea> createState() => _TabSwipeAreaState();
 }
 
-class _BackSwipeAreaState extends State<_BackSwipeArea> {
+class _TabSwipeAreaState extends State<_TabSwipeArea> {
   Offset? _start;
 
   @override
@@ -414,8 +419,8 @@ class _BackSwipeAreaState extends State<_BackSwipeArea> {
         _start = null;
         if (start == null) return;
         final delta = event.position - start;
-        if (delta.dx < 60 || delta.dx.abs() < delta.dy.abs()) return;
-        widget.onBack();
+        if (delta.dx.abs() < 60 || delta.dx.abs() < delta.dy.abs()) return;
+        widget.onSwipe(delta.dx < 0 ? 1 : -1);
       },
       onPointerCancel: (_) => _start = null,
       child: const SizedBox.expand(),

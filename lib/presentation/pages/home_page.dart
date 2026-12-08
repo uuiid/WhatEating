@@ -11,6 +11,7 @@ import 'share_receive_page.dart';
 import 'share_scan_page.dart';
 import 'share_send_page.dart';
 import 'recipe_list_page.dart';
+import 'week_ingredients_page.dart';
 import 'week_view.dart';
 
 class HomePage extends StatelessWidget {
@@ -19,7 +20,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: const _HomeScaffold(),
     );
   }
@@ -39,7 +40,7 @@ class _HomeScaffoldState extends State<_HomeScaffold>
   @override
   void initState() {
     super.initState();
-    _controller = TabController(length: 3, vsync: this)
+    _controller = TabController(length: 4, vsync: this)
       ..addListener(_onTabChanged);
   }
 
@@ -89,13 +90,19 @@ class _HomeScaffoldState extends State<_HomeScaffold>
         ],
       ),
       body: TabSwitchScope(
-        switchToToday: () => _controller.animateTo(1),
+        currentIndex: _controller.index,
+        switchTo: (index) => _controller.animateTo(index),
         child: TabBarView(
           controller: _controller,
           physics: _controller.index == 2
               ? const NeverScrollableScrollPhysics()
               : null,
-          children: const [RecipeListPage(), TodayView(), WeekView()],
+          children: const [
+            RecipeListPage(),
+            TodayView(),
+            WeekView(),
+            WeekIngredientsPage(),
+          ],
         ),
       ),
       bottomNavigationBar: TabBar(
@@ -104,6 +111,7 @@ class _HomeScaffoldState extends State<_HomeScaffold>
           Tab(text: '菜谱', icon: Icon(Icons.menu_book)),
           Tab(text: '今日', icon: Icon(Icons.today)),
           Tab(text: '本周', icon: Icon(Icons.calendar_view_week)),
+          Tab(text: '材料', icon: Icon(Icons.shopping_basket)),
         ],
       ),
     );
@@ -194,16 +202,19 @@ class _MealSlotTile extends ConsumerWidget {
 class TabSwitchScope extends InheritedWidget {
   const TabSwitchScope({
     super.key,
-    required this.switchToToday,
+    required this.currentIndex,
+    required this.switchTo,
     required super.child,
   });
 
-  final VoidCallback switchToToday;
+  final int currentIndex;
+  final void Function(int index) switchTo;
 
   static TabSwitchScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<TabSwitchScope>();
 
   @override
   bool updateShouldNotify(TabSwitchScope oldWidget) =>
-      switchToToday != oldWidget.switchToToday;
+      switchTo != oldWidget.switchTo ||
+      currentIndex != oldWidget.currentIndex;
 }
