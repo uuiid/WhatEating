@@ -13,9 +13,18 @@ abstract interface class DishRepository {
   /// 按归一化名称精确查找（用于去重）。
   Future<Dish?> findByNormalizedName(String normalizedName);
 
-  /// 创建或更新菜品（含制作方法）。
+  /// 创建或更新菜品（含制作方法与材料）。
   Future<Dish> save(Dish dish);
 
   /// 智能搜索：返回与 [query] 相似的历史菜品。
   Future<List<Dish>> searchSimilar(String query, {int limit = 8});
+
+  /// 获取全部材料实体。
+  Future<List<Ingredient>> getAllIngredients();
+
+  /// 按名称查找材料，不存在则创建。
+  Future<Ingredient> ensureIngredient(String name);
+
+  /// 智能搜索历史材料。
+  Future<List<Ingredient>> searchIngredients(String query, {int limit = 8});
 }

@@ -4,7 +4,7 @@ import 'tables.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Dishes, MealEntries])
+@DriftDatabase(tables: [Dishes, Ingredients, DishIngredients, MealEntries])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
