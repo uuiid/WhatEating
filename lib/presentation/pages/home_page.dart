@@ -92,9 +92,9 @@ class _HomeScaffoldState extends State<_HomeScaffold>
         switchToToday: () => _controller.animateTo(1),
         child: TabBarView(
           controller: _controller,
-          physics: _controller.index == 1
-              ? null
-              : const NeverScrollableScrollPhysics(),
+          physics: _controller.index == 2
+              ? const NeverScrollableScrollPhysics()
+              : null,
           children: const [RecipeListPage(), TodayView(), WeekView()],
         ),
       ),
