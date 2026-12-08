@@ -124,6 +124,7 @@ class TodayView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final planAsync = ref.watch(todayPlanProvider);
+    final selected = ref.watch(selectedDateProvider);
     final types = MealType.values.toList()
       ..sort((a, b) => a.order.compareTo(b.order));
 
@@ -132,12 +133,56 @@ class TodayView extends ConsumerWidget {
       error: (error, _) => Center(child: Text('加载失败：$error')),
       data: (plan) => ListView(
         children: [
+          if (!_isToday(selected)) _DateBanner(date: plan.date),
           for (final type in types)
             _MealSlotTile(
               type: type,
               entry: plan.entryFor(type),
               allDishes: ref.watch(allDishesProvider).value ?? const <Dish>[],
             ),
+        ],
+      ),
+    );
+  }
+
+  static bool _isToday(DateTime date) {
+    final now = DateTime.now();
+    return date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day;
+  }
+}
+
+class _DateBanner extends StatelessWidget {
+  const _DateBanner({required this.date});
+
+  final DateTime date;
+
+  static const _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.event, size: 18, color: scheme.onSecondaryContainer),
+          const SizedBox(width: 8),
+          Text(
+            '${date.year}年${date.month}月${date.day}日 '
+            '周${_weekdays[date.weekday - 1]}',
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: scheme.onSecondaryContainer,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ],
       ),
     );
