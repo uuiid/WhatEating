@@ -366,10 +366,7 @@ class _DishCell extends StatelessWidget {
     if (text == null) {
       return InkWell(
         onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          alignment: Alignment.center,
+        child: Center(
           child: Text(
             '—',
             textAlign: TextAlign.center,
@@ -382,21 +379,28 @@ class _DishCell extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        constraints: const BoxConstraints(minHeight: 56),
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isSelected
-              ? scheme.primary.withValues(alpha: 0.15)
-              : isToday
-              ? scheme.secondaryContainer.withValues(alpha: 0.5)
-              : scheme.surfaceContainerLow,
-        ),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          softWrap: true,
-          style: theme.textTheme.bodySmall,
+        child: Container(
+          height: 36,
+          width: double.infinity,
+          margin: const EdgeInsets.symmetric(horizontal: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isSelected
+                ? scheme.primary.withValues(alpha: 0.15)
+                : isToday
+                ? scheme.secondaryContainer.withValues(alpha: 0.5)
+                : scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            softWrap: true,
+            style: theme.textTheme.bodySmall,
+          ),
         ),
       ),
     );
