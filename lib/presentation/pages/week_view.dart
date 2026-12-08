@@ -14,11 +14,24 @@ const _weekdayLabels = ['一', '二', '三', '四', '五', '六', '日'];
 const _mainColumns = [MealType.lunch, MealType.dinner, MealType.afternoonTea];
 const _foldedColumns = [MealType.breakfast, MealType.morningTea];
 
-class WeekView extends ConsumerWidget {
+class WeekView extends ConsumerStatefulWidget {
   const WeekView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WeekView> createState() => _WeekViewState();
+}
+
+class _WeekViewState extends ConsumerState<WeekView> {
+  int _direction = 1;
+  String _currentWeekKey = '';
+
+  void _shift(int weeks) {
+    setState(() => _direction = weeks);
+    ref.read(weekStartProvider.notifier).shift(weeks);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final days = ref.watch(weekDaysProvider);
     final plansAsync = ref.watch(weekPlansProvider);
     final selected = ref.watch(selectedDateProvider);
@@ -33,7 +46,7 @@ class WeekView extends ConsumerWidget {
               IconButton(
                 icon: const Icon(Icons.chevron_left),
                 tooltip: '上一周',
-                onPressed: () => ref.read(weekStartProvider.notifier).shift(-1),
+                onPressed: () => _shift(-1),
               ),
               Expanded(
                 child: Text(
@@ -47,7 +60,7 @@ class WeekView extends ConsumerWidget {
               IconButton(
                 icon: const Icon(Icons.chevron_right),
                 tooltip: '下一周',
-                onPressed: () => ref.read(weekStartProvider.notifier).shift(1),
+                onPressed: () => _shift(1),
               ),
             ],
           ),
@@ -76,26 +89,63 @@ class WeekView extends ConsumerWidget {
 
               final header = _HeaderRow(types: _mainColumns);
 
+              _currentWeekKey = days.first.toIso8601String();
+              final table = Column(
+                key: ValueKey(_currentWeekKey),
+                children: [
+                  header,
+                  for (var i = 0; i < days.length; i++)
+                    _DayRow(
+                      outer: context,
+                      ref: ref,
+                      day: days[i],
+                      weekdayLabel: _weekdayLabels[i],
+                      plan: byDay[days[i]],
+                      dishFor: dishFor,
+                      isSelected: _sameDay(days[i], selected),
+                      isToday: _isToday(days[i]),
+                    ),
+                ],
+              );
+
               return Column(
                 children: [
                   _WeekSwipeArea(
-                    onShift: (weeks) =>
-                        ref.read(weekStartProvider.notifier).shift(weeks),
-                    child: Column(
-                      children: [
-                        header,
-                        for (var i = 0; i < days.length; i++)
-                          _DayRow(
-                            outer: context,
-                            ref: ref,
-                            day: days[i],
-                            weekdayLabel: _weekdayLabels[i],
-                            plan: byDay[days[i]],
-                            dishFor: dishFor,
-                            isSelected: _sameDay(days[i], selected),
-                            isToday: _isToday(days[i]),
+                    onShift: _shift,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 260),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, animation) {
+                        final enteringKey = ValueKey(_currentWeekKey);
+                        final entering = child.key == enteringKey;
+                        final from = entering
+                            ? Offset(_direction.toDouble(), 0)
+                            : Offset(-_direction.toDouble(), 0);
+                        final curved = CurvedAnimation(
+                          parent: animation,
+                          curve: entering
+                              ? Curves.easeOutCubic
+                              : Curves.easeInCubic,
+                        );
+                        return ClipRect(
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: from,
+                              end: Offset.zero,
+                            ).animate(curved),
+                            child: child,
                           ),
-                      ],
+                        );
+                      },
+                      layoutBuilder: (current, previous) => Stack(
+                        alignment: Alignment.topCenter,
+                        children: [
+                          for (final child in previous) child,
+                          if (current != null) current,
+                        ],
+                      ),
+                      child: table,
                     ),
                   ),
                   Expanded(
