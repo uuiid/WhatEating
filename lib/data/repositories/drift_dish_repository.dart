@@ -3,14 +3,14 @@ import 'package:drift/drift.dart';
 import '../../core/utils/text_similarity.dart';
 import '../../domain/entities/dish.dart';
 import '../../domain/repositories/dish_repository.dart';
-import '../local/app_database.dart';
+import '../local/app_database.dart' as db;
 
 class DriftDishRepository implements DishRepository {
   DriftDishRepository(this._db);
 
-  final AppDatabase _db;
+  final db.AppDatabase _db;
 
-  Ingredient _ingredientToEntity(Ingredient_ row) => Ingredient(
+  Ingredient _ingredientToEntity(db.Ingredient row) => Ingredient(
     id: row.id,
     name: row.name,
     normalizedName: row.normalizedName,
@@ -48,7 +48,7 @@ class DriftDishRepository implements DishRepository {
     return result;
   }
 
-  Future<Dish> _toEntity(Dishe row) async {
+  Future<Dish> _toEntity(db.Dishe row) async {
     final ingredientsMap = await _ingredientsForDishes([row.id]);
     return Dish(
       id: row.id,
@@ -119,7 +119,7 @@ class DriftDishRepository implements DishRepository {
             .getSingleOrNull();
     if (existing != null) return _ingredientToEntity(existing);
     await _db.into(_db.ingredients).insert(
-      IngredientsCompanion.insert(
+      db.IngredientsCompanion.insert(
         id: normalized,
         name: name.trim(),
         normalizedName: normalized,
@@ -177,7 +177,7 @@ class DriftDishRepository implements DishRepository {
       await _db
           .into(_db.dishes)
           .insertOnConflictUpdate(
-            DishesCompanion.insert(
+            db.DishesCompanion.insert(
               id: targetId,
               name: merged.name,
               normalizedName: merged.normalizedName,
@@ -190,7 +190,7 @@ class DriftDishRepository implements DishRepository {
       if (existing != null && existing.id != dish.id) {
         await (_db.update(_db.mealEntries)
               ..where((t) => t.dishId.equals(dish.id)))
-            .write(MealEntriesCompanion(dishId: Value(existing.id)));
+            .write(db.MealEntriesCompanion(dishId: Value(existing.id)));
       }
 
       if (dish.ingredients.isNotEmpty) {
@@ -200,7 +200,7 @@ class DriftDishRepository implements DishRepository {
         for (var i = 0; i < merged.ingredients.length; i++) {
           final item = merged.ingredients[i];
           await _db.into(_db.dishIngredients).insertOnConflictUpdate(
-            DishIngredientsCompanion.insert(
+            db.DishIngredientsCompanion.insert(
               dishId: targetId,
               ingredientId: item.ingredient.id,
               amount: Value(item.amount),

@@ -4,7 +4,7 @@ import '../../domain/entities/dish.dart';
 import '../../domain/entities/meal.dart';
 import '../../domain/repositories/dish_repository.dart';
 import '../../domain/repositories/meal_plan_repository.dart';
-import '../../data/local/app_database.dart';
+import '../../data/local/app_database.dart' as db;
 import '../../data/local/database_factory.dart';
 import '../../data/repositories/drift_dish_repository.dart';
 import '../../data/repositories/drift_meal_plan_repository.dart';
@@ -12,10 +12,10 @@ import '../../data/repositories/share_repository.dart';
 import 'selected_date.dart';
 import 'week_start.dart';
 
-final appDatabaseProvider = Provider<AppDatabase>((ref) {
-  final db = AppDatabase(openAppQuery());
-  ref.onDispose(db.close);
-  return db;
+final appDatabaseProvider = Provider<db.AppDatabase>((ref) {
+  final database = db.AppDatabase(openAppQuery());
+  ref.onDispose(database.close);
+  return database;
 });
 
 final dishRepositoryProvider = Provider<DishRepository>(
@@ -51,6 +51,16 @@ final weekPlansProvider = FutureProvider<List<DailyMealPlan>>((ref) {
 final allDishesProvider = FutureProvider<List<Dish>>(
   (ref) => ref.watch(dishRepositoryProvider).getAll(),
 );
+
+final allIngredientsProvider = FutureProvider<List<Ingredient>>(
+  (ref) => ref.watch(dishRepositoryProvider).getAllIngredients(),
+);
+
+final ingredientSuggestionsProvider =
+    FutureProvider.family<List<Ingredient>, String>((ref, query) async {
+      if (query.trim().isEmpty) return const <Ingredient>[];
+      return ref.watch(dishRepositoryProvider).searchIngredients(query);
+    });
 
 final similarDishesProvider = FutureProvider.family<List<Dish>, String>((
   ref,

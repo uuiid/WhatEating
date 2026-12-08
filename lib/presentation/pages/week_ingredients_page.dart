@@ -29,16 +29,14 @@ class WeekIngredientsPage extends ConsumerWidget {
           final dishes = dishesAsync.value ?? const <Dish>[];
           final byId = {for (final dish in dishes) dish.id: dish};
 
-          final usedDishIds = <String>{};
-          final occurrences = <String, List<MealEntry>>{};
+          final occurrences = <String, int>{};
           for (final plan in plans) {
             for (final entry in plan.entries) {
-              usedDishIds.add(entry.dishId);
-              occurrences.putIfAbsent(entry.dishId, () => []).add(entry);
+              occurrences[entry.dishId] = (occurrences[entry.dishId] ?? 0) + 1;
             }
           }
 
-          if (usedDishIds.isEmpty) {
+          if (occurrences.isEmpty) {
             return Center(
               child: Text(
                 '本周还没有安排菜谱',
@@ -47,97 +45,67 @@ class WeekIngredientsPage extends ConsumerWidget {
             );
           }
 
-          final items = <String, Set<String>>{};
-          final dishLines = <String, List<String>>{};
-          for (final id in usedDishIds) {
-            final dish = byId[id];
+          final usage = <String, List<String>>{};
+          final names = <String, String>{};
+          final usedDishes = <String>{};
+          for (final dishId in occurrences.keys) {
+            final dish = byId[dishId];
             if (dish == null) continue;
-            final lines = [
-              for (final line in dish.ingredients.split('\n'))
-                if (line.trim().isNotEmpty) line.trim(),
-            ];
-            if (lines.isEmpty) {
-              dishLines[id] = ['（未填写材料）'];
-              continue;
-            }
-            dishLines[id] = lines;
-            for (final line in lines) {
-              items.putIfAbsent(line, () => <String>{}).add(dish.name);
+            usedDishes.add(dish.name);
+            for (final item in dish.ingredients) {
+              final key = item.ingredient.id;
+              names[key] = item.ingredient.name;
+              final label = item.amount.isEmpty
+                  ? dish.name
+                  : '${dish.name}（${item.amount}）';
+              usage.putIfAbsent(key, () => []).add(label);
             }
           }
 
-          final sortedItems = items.keys.toList()..sort();
-          final sortedDishes = dishLines.keys.toList()..sort();
+          final keys = usage.keys.toList()
+            ..sort((a, b) => (names[a] ?? '').compareTo(names[b] ?? ''));
+
+          if (keys.isEmpty) {
+            return Center(
+              child: Text(
+                '本周的菜谱还没有填写材料',
+                style: TextStyle(color: theme.colorScheme.outline),
+              ),
+            );
+          }
 
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
               Text(
-                '共 ${sortedDishes.length} 道菜，${sortedItems.length} 种材料',
+                '共 ${usedDishes.length} 道菜，${keys.length} 种材料',
                 style: theme.textTheme.titleSmall,
               ),
               const SizedBox(height: 12),
-              if (sortedItems.isNotEmpty) ...[
-                Text('材料清单', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 8),
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < sortedItems.length; i++) ...[
-                        if (i > 0) const Divider(height: 1),
-                        CheckboxListTile(
-                          value: false,
-                          onChanged: (_) {},
-                          dense: true,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          title: Text(sortedItems[i]),
-                          subtitle: Text(
-                            (items[sortedItems[i]]!.toList()..sort())
-                                .join('、'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-              ],
-              Text('按菜品', style: theme.textTheme.titleMedium),
+              Text('材料清单', style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
-              for (final id in sortedDishes)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              byId[id]?.name ?? id,
-                              style: theme.textTheme.titleSmall,
-                            ),
-                          ),
-                          Text(
-                            '${occurrences[id]?.length ?? 0} 次',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.outline,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      for (final line in dishLines[id]!)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 8, top: 2),
-                          child: Text('· $line', style: theme.textTheme.bodySmall),
+              Card(
+                margin: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < keys.length; i++) ...[
+                      if (i > 0) const Divider(height: 1),
+                      CheckboxListTile(
+                        value: false,
+                        onChanged: (_) {},
+                        dense: true,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: Text(names[keys[i]] ?? keys[i]),
+                        subtitle: Text(
+                          usage[keys[i]]!.join('、'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
+                      ),
                     ],
-                  ),
+                  ],
                 ),
+              ),
             ],
           );
         },

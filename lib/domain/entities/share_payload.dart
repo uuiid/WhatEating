@@ -44,7 +44,14 @@ class SharePayload {
           'name': dish.name,
           'normalizedName': dish.normalizedName,
           'recipe': dish.recipe,
-          'ingredients': dish.ingredients,
+          'ingredients': [
+            for (final item in dish.ingredients)
+              {
+                'name': item.ingredient.name,
+                'normalizedName': item.ingredient.normalizedName,
+                'amount': item.amount,
+              },
+          ],
           'tags': dish.tags,
           'createdAt': dish.createdAt?.toIso8601String(),
         },
@@ -120,7 +127,7 @@ Dish _dishFromJson(Map<String, Object?> json) {
     name: json['name'] as String,
     normalizedName: json['normalizedName'] as String,
     recipe: (json['recipe'] as String?) ?? '',
-    ingredients: (json['ingredients'] as String?) ?? '',
+    ingredients: _ingredientsFromJson(json['ingredients']),
     tags: tags is List ? tags.cast<String>() : const <String>[],
     createdAt: createdAt is String ? DateTime.parse(createdAt) : null,
   );
@@ -163,4 +170,19 @@ class ShareMergeResult {
   final List<Dish> dishes;
   final List<MealEntry> entries;
   final List<MealSlotConflict> conflicts;
+}
+
+List<DishIngredient> _ingredientsFromJson(Object? raw) {
+  if (raw is! List) return const <DishIngredient>[];
+  return [
+    for (final item in raw.cast<Map<String, Object?>>())
+      DishIngredient(
+        ingredient: Ingredient(
+          id: item['normalizedName'] as String,
+          name: item['name'] as String,
+          normalizedName: item['normalizedName'] as String,
+        ),
+        amount: (item['amount'] as String?) ?? '',
+      ),
+  ];
 }

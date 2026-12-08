@@ -44,7 +44,9 @@ class _RecipeListPageState extends ConsumerState<RecipeListPage> {
           for (final dish in dishes)
             if (query.isEmpty ||
                 dish.name.toLowerCase().contains(query) ||
-                dish.ingredients.toLowerCase().contains(query))
+                dish.ingredients.any(
+                  (item) => item.ingredient.name.toLowerCase().contains(query),
+                ))
               dish,
         ]..sort((a, b) => a.name.compareTo(b.name));
 
@@ -102,8 +104,8 @@ class _DishTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final summary = dish.ingredients.trim().isNotEmpty
-        ? dish.ingredients.trim().split('\n').first
+    final summary = dish.ingredients.isNotEmpty
+        ? dish.ingredients.map((e) => e.ingredient.name).join('、')
         : (dish.recipe.trim().isNotEmpty
               ? dish.recipe.trim().split('\n').first
               : '暂无材料与做法');

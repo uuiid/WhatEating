@@ -35,7 +35,7 @@ class ShareMerger {
           createdAt: local.createdAt ?? dish.createdAt,
         );
         if (merged.recipe != local.recipe ||
-            merged.ingredients != local.ingredients ||
+            !_sameIngredients(merged.ingredients, local.ingredients) ||
             !_sameTags(merged.tags, local.tags)) {
           dishesToWrite[local.id] = merged;
         }
@@ -78,6 +78,17 @@ class ShareMerger {
       entries: mergedEntries,
       conflicts: conflicts,
     );
+  }
+
+  static bool _sameIngredients(
+    List<DishIngredient> a,
+    List<DishIngredient> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   static bool _sameTags(List<String> a, List<String> b) {
