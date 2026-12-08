@@ -363,32 +363,21 @@ class _DishCell extends StatelessWidget {
   }
 }
 
-class _TabSwipeArea extends StatefulWidget {
+class _TabSwipeArea extends StatelessWidget {
   const _TabSwipeArea({required this.onSwipe});
 
   final void Function(int delta) onSwipe;
 
   @override
-  State<_TabSwipeArea> createState() => _TabSwipeAreaState();
-}
-
-class _TabSwipeAreaState extends State<_TabSwipeArea> {
-  Offset? _start;
-
-  @override
   Widget build(BuildContext context) {
-    return Listener(
+    return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onPointerDown: (event) => _start = event.position,
-      onPointerUp: (event) {
-        final start = _start;
-        _start = null;
-        if (start == null) return;
-        final delta = event.position - start;
-        if (delta.dx.abs() < 60 || delta.dx.abs() < delta.dy.abs()) return;
-        widget.onSwipe(delta.dx < 0 ? 1 : -1);
+      onHorizontalDragEnd: (details) {
+        final velocity = details.primaryVelocity ?? 0;
+        if (velocity.abs() > 0) {
+          onSwipe(velocity < 0 ? 1 : -1);
+        }
       },
-      onPointerCancel: (_) => _start = null,
       child: const SizedBox.expand(),
     );
   }
