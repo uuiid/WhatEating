@@ -7,6 +7,7 @@ import '../../domain/entities/meal.dart';
 import '../controllers/providers.dart';
 import '../controllers/selected_date.dart';
 import '../controllers/week_start.dart';
+import 'home_page.dart';
 
 const _weekdayLabels = ['一', '二', '三', '四', '五', '六', '日'];
 
@@ -99,8 +100,8 @@ class WeekView extends ConsumerWidget {
                   ),
                   Expanded(
                     child: _BackSwipeArea(
-                      onBack: () =>
-                          DefaultTabController.of(context).animateTo(0),
+                      onBack: () => TabSwitchScope.maybeOf(context)
+                          ?.switchToToday(),
                     ),
                   ),
                 ],
@@ -367,6 +368,7 @@ class _BackSwipeAreaState extends State<_BackSwipeArea> {
         widget.onBack();
       },
       onPointerCancel: (_) => _start = null,
+      child: const SizedBox.expand(),
     );
   }
 }

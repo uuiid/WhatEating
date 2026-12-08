@@ -19,52 +19,90 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('今天吃什么'),
-          actions: [
-            PopupMenuButton<String>(
-              icon: const Icon(Icons.ios_share),
-              onSelected: (value) {
-                final navigator = Navigator.of(context);
-                if (value == 'send') {
-                  navigator.push(
-                    MaterialPageRoute(
-                      builder: (_) => const ShareSendPage(),
-                    ),
-                  );
-                } else if (value == 'scan') {
-                  navigator.push(
-                    MaterialPageRoute(
-                      builder: (_) => const ShareScanPage(),
-                    ),
-                  );
-                } else if (value == 'receive') {
-                  navigator.push(
-                    MaterialPageRoute(
-                      builder: (_) => const ShareReceiveEntryPage(),
-                    ),
-                  );
-                }
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'send', child: Text('分享给他人')),
-                PopupMenuItem(value: 'scan', child: Text('扫码接收')),
-                PopupMenuItem(value: 'receive', child: Text('输入地址接收')),
-              ],
-            ),
-          ],
-        ),
-        body: TabBarView(
-          physics: const NeverScrollableScrollPhysics(),
+      child: const _HomeScaffold(),
+    );
+  }
+}
+
+class _HomeScaffold extends StatefulWidget {
+  const _HomeScaffold();
+
+  @override
+  State<_HomeScaffold> createState() => _HomeScaffoldState();
+}
+
+class _HomeScaffoldState extends State<_HomeScaffold>
+    with SingleTickerProviderStateMixin {
+  late final TabController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TabController(length: 2, vsync: this)
+      ..addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onTabChanged);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('今天吃什么'),
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.ios_share),
+            onSelected: (value) {
+              final navigator = Navigator.of(context);
+              if (value == 'send') {
+                navigator.push(
+                  MaterialPageRoute(builder: (_) => const ShareSendPage()),
+                );
+              } else if (value == 'scan') {
+                navigator.push(
+                  MaterialPageRoute(builder: (_) => const ShareScanPage()),
+                );
+              } else if (value == 'receive') {
+                navigator.push(
+                  MaterialPageRoute(
+                    builder: (_) => const ShareReceiveEntryPage(),
+                  ),
+                );
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'send', child: Text('分享给他人')),
+              PopupMenuItem(value: 'scan', child: Text('扫码接收')),
+              PopupMenuItem(value: 'receive', child: Text('输入地址接收')),
+            ],
+          ),
+        ],
+      ),
+      body: TabSwitchScope(
+        switchToToday: () => _controller.animateTo(0),
+        child: TabBarView(
+          controller: _controller,
+          physics: _controller.index == 0
+              ? null
+              : const NeverScrollableScrollPhysics(),
           children: const [TodayView(), WeekView()],
         ),
-        bottomNavigationBar: const TabBar(
-          tabs: [
-            Tab(text: '今日', icon: Icon(Icons.today)),
-            Tab(text: '本周', icon: Icon(Icons.calendar_view_week)),
-          ],
-        ),
+      ),
+      bottomNavigationBar: TabBar(
+        controller: _controller,
+        tabs: const [
+          Tab(text: '今日', icon: Icon(Icons.today)),
+          Tab(text: '本周', icon: Icon(Icons.calendar_view_week)),
+        ],
       ),
     );
   }
@@ -128,13 +166,11 @@ class _MealSlotTile extends ConsumerWidget {
               ref.invalidate(todayPlanProvider);
             },
       onTap: () async {
-        debugPrint('TAP ${type.label} start');
         final planRepo = ref.read(mealPlanRepositoryProvider);
         final date = ref.read(selectedDateProvider);
         final picked = await Navigator.of(
           context,
         ).push<Dish>(MaterialPageRoute(builder: (_) => const DishPickerPage()));
-        debugPrint('TAP ${type.label} returned=$picked');
         if (picked == null) return;
         final me =
             entry ??
@@ -151,4 +187,21 @@ class _MealSlotTile extends ConsumerWidget {
       },
     );
   }
+}
+
+class TabSwitchScope extends InheritedWidget {
+  const TabSwitchScope({
+    super.key,
+    required this.switchToToday,
+    required super.child,
+  });
+
+  final VoidCallback switchToToday;
+
+  static TabSwitchScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<TabSwitchScope>();
+
+  @override
+  bool updateShouldNotify(TabSwitchScope oldWidget) =>
+      switchToToday != oldWidget.switchToToday;
 }
