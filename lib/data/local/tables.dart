@@ -5,6 +5,7 @@ class Dishes extends Table {
   TextColumn get name => text()();
   TextColumn get normalizedName => text().unique()();
   TextColumn get recipe => text().withDefault(const Constant(''))();
+  TextColumn get ingredients => text().withDefault(const Constant(''))();
   TextColumn get tags => text().withDefault(const Constant(''))();
   IntColumn get createdAt => integer().nullable()();
 

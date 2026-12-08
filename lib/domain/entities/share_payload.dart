@@ -44,6 +44,7 @@ class SharePayload {
           'name': dish.name,
           'normalizedName': dish.normalizedName,
           'recipe': dish.recipe,
+          'ingredients': dish.ingredients,
           'tags': dish.tags,
           'createdAt': dish.createdAt?.toIso8601String(),
         },
@@ -119,6 +120,7 @@ Dish _dishFromJson(Map<String, Object?> json) {
     name: json['name'] as String,
     normalizedName: json['normalizedName'] as String,
     recipe: (json['recipe'] as String?) ?? '',
+    ingredients: (json['ingredients'] as String?) ?? '',
     tags: tags is List ? tags.cast<String>() : const <String>[],
     createdAt: createdAt is String ? DateTime.parse(createdAt) : null,
   );

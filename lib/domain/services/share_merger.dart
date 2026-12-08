@@ -24,13 +24,19 @@ class ShareMerger {
       } else {
         incomingIdToLocalId[dish.id] = local.id;
         final keptRecipe = local.recipe.isNotEmpty ? local.recipe : dish.recipe;
+        final keptIngredients = local.ingredients.isNotEmpty
+            ? local.ingredients
+            : dish.ingredients;
         final merged = local.copyWith(
           name: dish.name,
           recipe: keptRecipe,
+          ingredients: keptIngredients,
           tags: dish.tags.isEmpty ? local.tags : dish.tags,
           createdAt: local.createdAt ?? dish.createdAt,
         );
-        if (merged.recipe != local.recipe || !_sameTags(merged.tags, local.tags)) {
+        if (merged.recipe != local.recipe ||
+            merged.ingredients != local.ingredients ||
+            !_sameTags(merged.tags, local.tags)) {
           dishesToWrite[local.id] = merged;
         }
       }

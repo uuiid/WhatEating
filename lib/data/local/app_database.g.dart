@@ -48,6 +48,18 @@ class $DishesTable extends Dishes with TableInfo<$DishesTable, Dishe> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _ingredientsMeta = const VerificationMeta(
+    'ingredients',
+  );
+  @override
+  late final GeneratedColumn<String> ingredients = GeneratedColumn<String>(
+    'ingredients',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _tagsMeta = const VerificationMeta('tags');
   @override
   late final GeneratedColumn<String> tags = GeneratedColumn<String>(
@@ -75,6 +87,7 @@ class $DishesTable extends Dishes with TableInfo<$DishesTable, Dishe> {
     name,
     normalizedName,
     recipe,
+    ingredients,
     tags,
     createdAt,
   ];
@@ -120,6 +133,15 @@ class $DishesTable extends Dishes with TableInfo<$DishesTable, Dishe> {
         recipe.isAcceptableOrUnknown(data['recipe']!, _recipeMeta),
       );
     }
+    if (data.containsKey('ingredients')) {
+      context.handle(
+        _ingredientsMeta,
+        ingredients.isAcceptableOrUnknown(
+          data['ingredients']!,
+          _ingredientsMeta,
+        ),
+      );
+    }
     if (data.containsKey('tags')) {
       context.handle(
         _tagsMeta,
@@ -157,6 +179,10 @@ class $DishesTable extends Dishes with TableInfo<$DishesTable, Dishe> {
         DriftSqlType.string,
         data['${effectivePrefix}recipe'],
       )!,
+      ingredients: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ingredients'],
+      )!,
       tags: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}tags'],
@@ -179,6 +205,7 @@ class Dishe extends DataClass implements Insertable<Dishe> {
   final String name;
   final String normalizedName;
   final String recipe;
+  final String ingredients;
   final String tags;
   final int? createdAt;
   const Dishe({
@@ -186,6 +213,7 @@ class Dishe extends DataClass implements Insertable<Dishe> {
     required this.name,
     required this.normalizedName,
     required this.recipe,
+    required this.ingredients,
     required this.tags,
     this.createdAt,
   });
@@ -196,6 +224,7 @@ class Dishe extends DataClass implements Insertable<Dishe> {
     map['name'] = Variable<String>(name);
     map['normalized_name'] = Variable<String>(normalizedName);
     map['recipe'] = Variable<String>(recipe);
+    map['ingredients'] = Variable<String>(ingredients);
     map['tags'] = Variable<String>(tags);
     if (!nullToAbsent || createdAt != null) {
       map['created_at'] = Variable<int>(createdAt);
@@ -209,6 +238,7 @@ class Dishe extends DataClass implements Insertable<Dishe> {
       name: Value(name),
       normalizedName: Value(normalizedName),
       recipe: Value(recipe),
+      ingredients: Value(ingredients),
       tags: Value(tags),
       createdAt: createdAt == null && nullToAbsent
           ? const Value.absent()
@@ -226,6 +256,7 @@ class Dishe extends DataClass implements Insertable<Dishe> {
       name: serializer.fromJson<String>(json['name']),
       normalizedName: serializer.fromJson<String>(json['normalizedName']),
       recipe: serializer.fromJson<String>(json['recipe']),
+      ingredients: serializer.fromJson<String>(json['ingredients']),
       tags: serializer.fromJson<String>(json['tags']),
       createdAt: serializer.fromJson<int?>(json['createdAt']),
     );
@@ -238,6 +269,7 @@ class Dishe extends DataClass implements Insertable<Dishe> {
       'name': serializer.toJson<String>(name),
       'normalizedName': serializer.toJson<String>(normalizedName),
       'recipe': serializer.toJson<String>(recipe),
+      'ingredients': serializer.toJson<String>(ingredients),
       'tags': serializer.toJson<String>(tags),
       'createdAt': serializer.toJson<int?>(createdAt),
     };
@@ -248,6 +280,7 @@ class Dishe extends DataClass implements Insertable<Dishe> {
     String? name,
     String? normalizedName,
     String? recipe,
+    String? ingredients,
     String? tags,
     Value<int?> createdAt = const Value.absent(),
   }) => Dishe(
@@ -255,6 +288,7 @@ class Dishe extends DataClass implements Insertable<Dishe> {
     name: name ?? this.name,
     normalizedName: normalizedName ?? this.normalizedName,
     recipe: recipe ?? this.recipe,
+    ingredients: ingredients ?? this.ingredients,
     tags: tags ?? this.tags,
     createdAt: createdAt.present ? createdAt.value : this.createdAt,
   );
@@ -266,6 +300,9 @@ class Dishe extends DataClass implements Insertable<Dishe> {
           ? data.normalizedName.value
           : this.normalizedName,
       recipe: data.recipe.present ? data.recipe.value : this.recipe,
+      ingredients: data.ingredients.present
+          ? data.ingredients.value
+          : this.ingredients,
       tags: data.tags.present ? data.tags.value : this.tags,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -278,6 +315,7 @@ class Dishe extends DataClass implements Insertable<Dishe> {
           ..write('name: $name, ')
           ..write('normalizedName: $normalizedName, ')
           ..write('recipe: $recipe, ')
+          ..write('ingredients: $ingredients, ')
           ..write('tags: $tags, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -285,8 +323,15 @@ class Dishe extends DataClass implements Insertable<Dishe> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, normalizedName, recipe, tags, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    normalizedName,
+    recipe,
+    ingredients,
+    tags,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -295,6 +340,7 @@ class Dishe extends DataClass implements Insertable<Dishe> {
           other.name == this.name &&
           other.normalizedName == this.normalizedName &&
           other.recipe == this.recipe &&
+          other.ingredients == this.ingredients &&
           other.tags == this.tags &&
           other.createdAt == this.createdAt);
 }
@@ -304,6 +350,7 @@ class DishesCompanion extends UpdateCompanion<Dishe> {
   final Value<String> name;
   final Value<String> normalizedName;
   final Value<String> recipe;
+  final Value<String> ingredients;
   final Value<String> tags;
   final Value<int?> createdAt;
   final Value<int> rowid;
@@ -312,6 +359,7 @@ class DishesCompanion extends UpdateCompanion<Dishe> {
     this.name = const Value.absent(),
     this.normalizedName = const Value.absent(),
     this.recipe = const Value.absent(),
+    this.ingredients = const Value.absent(),
     this.tags = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -321,6 +369,7 @@ class DishesCompanion extends UpdateCompanion<Dishe> {
     required String name,
     required String normalizedName,
     this.recipe = const Value.absent(),
+    this.ingredients = const Value.absent(),
     this.tags = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -332,6 +381,7 @@ class DishesCompanion extends UpdateCompanion<Dishe> {
     Expression<String>? name,
     Expression<String>? normalizedName,
     Expression<String>? recipe,
+    Expression<String>? ingredients,
     Expression<String>? tags,
     Expression<int>? createdAt,
     Expression<int>? rowid,
@@ -341,6 +391,7 @@ class DishesCompanion extends UpdateCompanion<Dishe> {
       if (name != null) 'name': name,
       if (normalizedName != null) 'normalized_name': normalizedName,
       if (recipe != null) 'recipe': recipe,
+      if (ingredients != null) 'ingredients': ingredients,
       if (tags != null) 'tags': tags,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
@@ -352,6 +403,7 @@ class DishesCompanion extends UpdateCompanion<Dishe> {
     Value<String>? name,
     Value<String>? normalizedName,
     Value<String>? recipe,
+    Value<String>? ingredients,
     Value<String>? tags,
     Value<int?>? createdAt,
     Value<int>? rowid,
@@ -361,6 +413,7 @@ class DishesCompanion extends UpdateCompanion<Dishe> {
       name: name ?? this.name,
       normalizedName: normalizedName ?? this.normalizedName,
       recipe: recipe ?? this.recipe,
+      ingredients: ingredients ?? this.ingredients,
       tags: tags ?? this.tags,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
@@ -382,6 +435,9 @@ class DishesCompanion extends UpdateCompanion<Dishe> {
     if (recipe.present) {
       map['recipe'] = Variable<String>(recipe.value);
     }
+    if (ingredients.present) {
+      map['ingredients'] = Variable<String>(ingredients.value);
+    }
     if (tags.present) {
       map['tags'] = Variable<String>(tags.value);
     }
@@ -401,6 +457,7 @@ class DishesCompanion extends UpdateCompanion<Dishe> {
           ..write('name: $name, ')
           ..write('normalizedName: $normalizedName, ')
           ..write('recipe: $recipe, ')
+          ..write('ingredients: $ingredients, ')
           ..write('tags: $tags, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
@@ -787,6 +844,7 @@ typedef $$DishesTableCreateCompanionBuilder = DishesCompanion Function({
   required String name,
   required String normalizedName,
   Value<String> recipe,
+  Value<String> ingredients,
   Value<String> tags,
   Value<int?> createdAt,
   Value<int> rowid,
@@ -796,6 +854,7 @@ typedef $$DishesTableUpdateCompanionBuilder = DishesCompanion Function({
   Value<String> name,
   Value<String> normalizedName,
   Value<String> recipe,
+  Value<String> ingredients,
   Value<String> tags,
   Value<int?> createdAt,
   Value<int> rowid,
@@ -850,6 +909,11 @@ class $$DishesTableFilterComposer
 
   ColumnFilters<String> get recipe => $composableBuilder(
     column: $table.recipe,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ingredients => $composableBuilder(
+    column: $table.ingredients,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -918,6 +982,11 @@ class $$DishesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get ingredients => $composableBuilder(
+    column: $table.ingredients,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get tags => $composableBuilder(
     column: $table.tags,
     builder: (column) => ColumnOrderings(column),
@@ -951,6 +1020,11 @@ class $$DishesTableAnnotationComposer
 
   GeneratedColumn<String> get recipe =>
       $composableBuilder(column: $table.recipe, builder: (column) => column);
+
+  GeneratedColumn<String> get ingredients => $composableBuilder(
+    column: $table.ingredients,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get tags =>
       $composableBuilder(column: $table.tags, builder: (column) => column);
@@ -1016,6 +1090,7 @@ class $$DishesTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String> normalizedName = const Value.absent(),
                 Value<String> recipe = const Value.absent(),
+                Value<String> ingredients = const Value.absent(),
                 Value<String> tags = const Value.absent(),
                 Value<int?> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -1024,6 +1099,7 @@ class $$DishesTableTableManager
                 name: name,
                 normalizedName: normalizedName,
                 recipe: recipe,
+                ingredients: ingredients,
                 tags: tags,
                 createdAt: createdAt,
                 rowid: rowid,
@@ -1034,6 +1110,7 @@ class $$DishesTableTableManager
                 required String name,
                 required String normalizedName,
                 Value<String> recipe = const Value.absent(),
+                Value<String> ingredients = const Value.absent(),
                 Value<String> tags = const Value.absent(),
                 Value<int?> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -1042,6 +1119,7 @@ class $$DishesTableTableManager
                 name: name,
                 normalizedName: normalizedName,
                 recipe: recipe,
+                ingredients: ingredients,
                 tags: tags,
                 createdAt: createdAt,
                 rowid: rowid,

@@ -15,6 +15,7 @@ class DriftDishRepository implements DishRepository {
     name: row.name,
     normalizedName: row.normalizedName,
     recipe: row.recipe,
+    ingredients: row.ingredients,
     tags: row.tags.isEmpty ? const <String>[] : row.tags.split('\u0001'),
     createdAt: row.createdAt == null
         ? null
@@ -59,6 +60,9 @@ class DriftDishRepository implements DishRepository {
         : existing.copyWith(
             name: dish.name,
             recipe: dish.recipe.isEmpty ? existing.recipe : dish.recipe,
+        ingredients: dish.ingredients.isEmpty
+            ? existing.ingredients
+            : dish.ingredients,
             tags: dish.tags,
             createdAt: dish.createdAt,
           );
@@ -71,6 +75,7 @@ class DriftDishRepository implements DishRepository {
             name: merged.name,
             normalizedName: merged.normalizedName,
             recipe: Value(merged.recipe),
+            ingredients: Value(merged.ingredients),
             tags: Value(merged.tags.join('\u0001')),
             createdAt: Value(merged.createdAt?.millisecondsSinceEpoch),
           ),
@@ -87,6 +92,7 @@ class DriftDishRepository implements DishRepository {
       name: merged.name,
       normalizedName: merged.normalizedName,
       recipe: merged.recipe,
+      ingredients: merged.ingredients,
       tags: merged.tags,
       createdAt: merged.createdAt,
     );
