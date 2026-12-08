@@ -10,6 +10,7 @@ import 'share_receive_entry_page.dart';
 import 'share_receive_page.dart';
 import 'share_scan_page.dart';
 import 'share_send_page.dart';
+import 'recipe_list_page.dart';
 import 'week_view.dart';
 
 class HomePage extends StatelessWidget {
@@ -18,7 +19,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: const _HomeScaffold(),
     );
   }
@@ -38,7 +39,7 @@ class _HomeScaffoldState extends State<_HomeScaffold>
   @override
   void initState() {
     super.initState();
-    _controller = TabController(length: 2, vsync: this)
+    _controller = TabController(length: 3, vsync: this)
       ..addListener(_onTabChanged);
   }
 
@@ -88,18 +89,19 @@ class _HomeScaffoldState extends State<_HomeScaffold>
         ],
       ),
       body: TabSwitchScope(
-        switchToToday: () => _controller.animateTo(0),
+        switchToToday: () => _controller.animateTo(1),
         child: TabBarView(
           controller: _controller,
-          physics: _controller.index == 0
+          physics: _controller.index == 1
               ? null
               : const NeverScrollableScrollPhysics(),
-          children: const [TodayView(), WeekView()],
+          children: const [RecipeListPage(), TodayView(), WeekView()],
         ),
       ),
       bottomNavigationBar: TabBar(
         controller: _controller,
         tabs: const [
+          Tab(text: '菜谱', icon: Icon(Icons.menu_book)),
           Tab(text: '今日', icon: Icon(Icons.today)),
           Tab(text: '本周', icon: Icon(Icons.calendar_view_week)),
         ],

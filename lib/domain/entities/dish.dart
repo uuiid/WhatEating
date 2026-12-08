@@ -8,6 +8,7 @@ class Dish {
     required this.name,
     required this.normalizedName,
     this.recipe = '',
+    this.ingredients = '',
     this.tags = const [],
     this.createdAt,
   });
@@ -24,6 +25,9 @@ class Dish {
   /// 制作方法，由用户填写，在菜品详情页查看/编辑。
   final String recipe;
 
+  /// 所需材料，由用户填写，每行一样。
+  final String ingredients;
+
   /// 可选标签，例如 "家常菜"、"辣"。
   final List<String> tags;
 
@@ -33,6 +37,7 @@ class Dish {
     String? name,
     String? normalizedName,
     String? recipe,
+    String? ingredients,
     List<String>? tags,
     DateTime? createdAt,
   }) {
@@ -41,6 +46,7 @@ class Dish {
       name: name ?? this.name,
       normalizedName: normalizedName ?? this.normalizedName,
       recipe: recipe ?? this.recipe,
+      ingredients: ingredients ?? this.ingredients,
       tags: tags ?? this.tags,
       createdAt: createdAt ?? this.createdAt,
     );
