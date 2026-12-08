@@ -1,4 +1,5 @@
-import 'package:flutter/gestures.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,12 +23,47 @@ class WeekView extends ConsumerStatefulWidget {
 }
 
 class _WeekViewState extends ConsumerState<WeekView> {
-  int _direction = 1;
-  String _currentWeekKey = '';
+  static const _pageCount = 3;
+  static const _middlePage = 1;
+
+  final PageController _pageController = PageController(
+    initialPage: _middlePage,
+  );
+  bool _animating = false;
+  Timer? _unlockTimer;
+
+  @override
+  void dispose() {
+    _unlockTimer?.cancel();
+    _pageController.dispose();
+    super.dispose();
+  }
 
   void _shift(int weeks) {
-    setState(() => _direction = weeks);
+    if (_animating) return;
+    final target = _middlePage + weeks;
+    if (target < 0 || target >= _pageCount) return;
+    _animating = true;
+    _unlockTimer?.cancel();
+    _unlockTimer = Timer(const Duration(milliseconds: 300), _unlock);
     ref.read(weekStartProvider.notifier).shift(weeks);
+    _pageController
+        .animateToPage(
+          target,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+        )
+        .then((_) => _unlock());
+  }
+
+  void _unlock() {
+    _unlockTimer?.cancel();
+    _unlockTimer = null;
+    if (!mounted) return;
+    if (_pageController.hasClients) {
+      _pageController.jumpToPage(_middlePage);
+    }
+    if (_animating) setState(() => _animating = false);
   }
 
   @override
@@ -87,79 +123,45 @@ class _WeekViewState extends ConsumerState<WeekView> {
                 return dishNames[entry.dishId] ?? entry.dishId;
               }
 
-              final header = _HeaderRow(types: _mainColumns);
-
-              _currentWeekKey = days.first.toIso8601String();
-              final table = Column(
-                key: ValueKey(_currentWeekKey),
-                children: [
-                  header,
-                  for (var i = 0; i < days.length; i++)
-                    _DayRow(
-                      outer: context,
-                      ref: ref,
-                      day: days[i],
-                      weekdayLabel: _weekdayLabels[i],
-                      plan: byDay[days[i]],
-                      dishFor: dishFor,
-                      isSelected: _sameDay(days[i], selected),
-                      isToday: _isToday(days[i]),
-                    ),
-                ],
-              );
-
-              return Column(
-                children: [
-                  _WeekSwipeArea(
-                    onShift: _shift,
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 260),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
-                      transitionBuilder: (child, animation) {
-                        final enteringKey = ValueKey(_currentWeekKey);
-                        final entering = child.key == enteringKey;
-                        final from = entering
-                            ? Offset(_direction.toDouble(), 0)
-                            : Offset(-_direction.toDouble(), 0);
-                        final curved = CurvedAnimation(
-                          parent: animation,
-                          curve: entering
-                              ? Curves.easeOutCubic
-                              : Curves.easeInCubic,
-                        );
-                        return ClipRect(
-                          child: SlideTransition(
-                            position: Tween<Offset>(
-                              begin: from,
-                              end: Offset.zero,
-                            ).animate(curved),
-                            child: child,
-                          ),
-                        );
-                      },
-                      layoutBuilder: (current, previous) => Stack(
-                        alignment: Alignment.topCenter,
-                        children: [
-                          for (final child in previous) child,
-                          if (current != null) current,
-                        ],
+              return PageView.builder(
+                controller: _pageController,
+                physics: _animating
+                    ? const NeverScrollableScrollPhysics()
+                    : const PageScrollPhysics(),
+                itemCount: _pageCount,
+                onPageChanged: (page) {
+                  if (_animating) return;
+                  final delta = page - _middlePage;
+                  if (delta == 0) return;
+                  _shift(delta);
+                },
+                itemBuilder: (context, index) => Column(
+                  children: [
+                    _HeaderRow(types: _mainColumns),
+                    for (var i = 0; i < days.length; i++)
+                      _DayRow(
+                        outer: context,
+                        ref: ref,
+                        day: days[i],
+                        weekdayLabel: _weekdayLabels[i],
+                        plan: byDay[days[i]],
+                        dishFor: dishFor,
+                        isSelected: _sameDay(days[i], selected),
+                        isToday: _isToday(days[i]),
                       ),
-                      child: table,
+                    Expanded(
+                      child: _TabSwipeArea(
+                        onSwipe: (delta) {
+                          final scope = TabSwitchScope.maybeOf(context);
+                          if (scope == null) return;
+                          final target = scope.currentIndex + delta;
+                          if (target < 0 || target > 3) return;
+                          scope.switchTo(target);
+                        },
+                      ),
                     ),
-                  ),
-                  Expanded(
-                    child: _TabSwipeArea(
-                      onSwipe: (delta) {
-                        final scope = TabSwitchScope.maybeOf(context);
-                        if (scope == null) return;
-                        final target = scope.currentIndex + delta;
-                        if (target < 0 || target > 3) return;
-                        scope.switchTo(target);
-                      },
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               );
             },
           ),
@@ -251,10 +253,7 @@ class _DayRow extends StatelessWidget {
       child: InkWell(
         onTap: () {
           ref.read(selectedDateProvider.notifier).set(day);
-          final controller = DefaultTabController.maybeOf(outer);
-          if (controller != null && controller.index != 0) {
-            controller.animateTo(0);
-          }
+          TabSwitchScope.maybeOf(outer)?.switchTo(1);
         },
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 56),
@@ -360,39 +359,6 @@ class _DishCell extends StatelessWidget {
         softWrap: true,
         style: theme.textTheme.bodySmall,
       ),
-    );
-  }
-}
-
-
-class _WeekSwipeArea extends StatefulWidget {
-  const _WeekSwipeArea({required this.onShift, required this.child});
-
-  final void Function(int weeks) onShift;
-  final Widget child;
-
-  @override
-  State<_WeekSwipeArea> createState() => _WeekSwipeAreaState();
-}
-
-class _WeekSwipeAreaState extends State<_WeekSwipeArea> {
-  Offset? _start;
-
-  @override
-  Widget build(BuildContext context) {
-    return Listener(
-      behavior: HitTestBehavior.translucent,
-      onPointerDown: (event) => _start = event.position,
-      onPointerUp: (event) {
-        final start = _start;
-        _start = null;
-        if (start == null) return;
-        final delta = event.position - start;
-        if (delta.dx.abs() < 60 || delta.dx.abs() < delta.dy.abs()) return;
-        widget.onShift(delta.dx < 0 ? 1 : -1);
-      },
-      onPointerCancel: (_) => _start = null,
-      child: widget.child,
     );
   }
 }
