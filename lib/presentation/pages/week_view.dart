@@ -8,6 +8,7 @@ import '../../domain/entities/meal.dart';
 import '../controllers/providers.dart';
 import '../controllers/selected_date.dart';
 import '../controllers/week_start.dart';
+import 'dish_picker_page.dart';
 import 'home_page.dart';
 
 const _weekdayLabels = ['一', '二', '三', '四', '五', '六', '日'];
@@ -250,24 +251,25 @@ class _DayRow extends StatelessWidget {
         color: isSelected ? scheme.primaryContainer : null,
         border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
       ),
-      child: InkWell(
-        onTap: () {
-          ref.read(selectedDateProvider.notifier).set(day);
-          TabSwitchScope.maybeOf(outer)?.switchTo(1);
-        },
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 72,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 72,
+              child: InkWell(
+                onTap: () {
+                  ref.read(selectedDateProvider.notifier).set(day);
+                  TabSwitchScope.maybeOf(outer)?.switchTo(1);
+                },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 6,
                     vertical: 8,
                   ),
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -298,19 +300,47 @@ class _DayRow extends StatelessWidget {
                   ),
                 ),
               ),
-              for (final type in _mainColumns)
-                Expanded(
-                  child: _DishCell(
-                    dish: dishFor(plan, type),
-                    isSelected: isSelected,
-                    isToday: isToday,
-                  ),
+            ),
+            for (final type in _mainColumns)
+              Expanded(
+                child: _DishCell(
+                  dish: dishFor(plan, type),
+                  isSelected: isSelected,
+                  isToday: isToday,
+                  onTap: () => _pickDish(context, type),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
+  }
+
+  Future<void> _pickDish(BuildContext context, MealType type) async {
+    final existing = plan?.entryFor(type);
+    final picked = await Navigator.of(context).push<Dish>(
+      MaterialPageRoute(builder: (_) => const DishPickerPage()),
+    );
+    if (picked == null) return;
+
+    final planRepo = ref.read(mealPlanRepositoryProvider);
+    final dishRepo = ref.read(dishRepositoryProvider);
+    await dishRepo.save(picked);
+
+    final entry =
+        existing ??
+        MealEntry(
+          id: '${day.millisecondsSinceEpoch}_${type.order}',
+          date: day,
+          mealType: type,
+          dishId: picked.id,
+        );
+    await planRepo.upsertEntry(entry.copyWith(dishId: picked.id));
+
+    ref.read(mealPlanRevisionProvider.notifier).bump();
+    ref.invalidate(weekPlansProvider);
+    ref.invalidate(todayPlanProvider);
+    ref.invalidate(allDishesProvider);
   }
 }
 
@@ -319,11 +349,13 @@ class _DishCell extends StatelessWidget {
     required this.dish,
     required this.isSelected,
     required this.isToday,
+    required this.onTap,
   });
 
   final String? dish;
   final bool isSelected;
   final bool isToday;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -332,32 +364,40 @@ class _DishCell extends StatelessWidget {
     final text = dish;
 
     if (text == null) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Text(
-          '—',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.labelSmall?.copyWith(color: scheme.outline),
+      return InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          alignment: Alignment.center,
+          child: Text(
+            '—',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelSmall?.copyWith(color: scheme.outline),
+          ),
         ),
       );
     }
 
-    return Container(
-      margin: const EdgeInsets.all(2),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-      decoration: BoxDecoration(
-        color: isSelected
-            ? scheme.primary.withValues(alpha: 0.15)
-            : isToday
-            ? scheme.secondaryContainer.withValues(alpha: 0.5)
-            : scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        softWrap: true,
-        style: theme.textTheme.bodySmall,
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isSelected
+              ? scheme.primary.withValues(alpha: 0.15)
+              : isToday
+              ? scheme.secondaryContainer.withValues(alpha: 0.5)
+              : scheme.surfaceContainerLow,
+        ),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          softWrap: true,
+          style: theme.textTheme.bodySmall,
+        ),
       ),
     );
   }
