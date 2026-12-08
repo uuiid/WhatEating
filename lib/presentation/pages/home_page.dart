@@ -40,7 +40,7 @@ class _HomeScaffoldState extends State<_HomeScaffold>
   @override
   void initState() {
     super.initState();
-    _controller = TabController(length: 4, vsync: this)
+    _controller = TabController(length: 4, initialIndex: 2, vsync: this)
       ..addListener(_onTabChanged);
   }
 
